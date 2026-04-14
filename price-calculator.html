@@ -1,0 +1,407 @@
+import { useState, useEffect } from "react";
+
+const ACCENT = "#FF5656";
+const DARK_BG = "#0D0D0D";
+const DIVIDER = "#1E1E1E";
+
+function calcMyPrice(serviceType, pages, needContent, needSEO, timeline) {
+  const map = {
+    design: { base: 399, perPage: 100 },
+    development: { base: 199, perPage: 100 },
+    both: { base: 499, perPage: 200 },
+  };
+  const { base, perPage } = map[serviceType];
+  let total = Math.max(base, base + (pages - 1) * perPage);
+  if (needContent) total += pages * 50;
+  if (needSEO) total += pages * 50;
+  if (timeline === "rush") total += pages * 100;
+  if (timeline === "fast") total += pages * 25;
+  return total;
+}
+
+function calcAgency(serviceType, pages) {
+  const pp = serviceType === "both" ? 1000 : 400;
+  return 8000 + (pages - 1) * pp;
+}
+
+function calcFreelancer(serviceType, pages) {
+  const pp = serviceType === "both" ? 500 : 200;
+  return 3000 + (pages - 1) * pp;
+}
+
+function fmt(n) {
+  return "$" + n.toLocaleString();
+}
+
+function RadioDot({ selected }) {
+  return (
+    <span
+      style={{
+        width: 20, height: 20, borderRadius: "50%",
+        border: `2px solid ${selected ? ACCENT : "#555"}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        flexShrink: 0, transition: "border-color 0.2s",
+      }}
+    >
+      {selected && (
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: ACCENT }} />
+      )}
+    </span>
+  );
+}
+
+function CheckBox({ checked }) {
+  return (
+    <span
+      style={{
+        width: 20, height: 20, borderRadius: 4,
+        border: `2px solid ${checked ? ACCENT : "#555"}`,
+        background: checked ? ACCENT : "transparent",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        flexShrink: 0, transition: "all 0.2s",
+      }}
+    >
+      {checked && (
+        <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+          <path d="M1 5L4.5 8.5L11 1.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function Section({ children, first }) {
+  return (
+    <div style={{
+      borderTop: first ? "none" : `1px solid ${DIVIDER}`,
+      paddingTop: first ? 0 : 28,
+      paddingBottom: 28,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function PriceCard({ label, price, sub, gradient }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setVisible(true), 100);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div
+      style={{
+        borderRadius: 16,
+        padding: "24px",
+        background: gradient
+          ? "linear-gradient(135deg, #ec4899 0%, #f97316 100%)"
+          : "rgba(255,255,255,0.04)",
+        border: gradient ? "none" : "1px solid rgba(255,255,255,0.08)",
+        color: "white",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      {gradient && (
+        <div style={{
+          position: "absolute", inset: 0,
+          background: "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.15) 0%, transparent 60%)",
+          pointerEvents: "none",
+        }} />
+      )}
+      <p style={{ fontSize: 13, opacity: gradient ? 0.9 : 0.55, marginBottom: 10, fontWeight: 500, letterSpacing: "0.02em" }}>
+        {label}
+      </p>
+      <p style={{
+        fontSize: gradient ? 48 : 36,
+        fontWeight: 700,
+        lineHeight: 1,
+        marginBottom: 8,
+        letterSpacing: "-0.02em",
+        fontFamily: "'DM Mono', monospace",
+        transition: "all 0.4s cubic-bezier(0.34,1.56,0.64,1)",
+        transform: visible ? "scale(1)" : "scale(0.92)",
+        opacity: visible ? 1 : 0,
+      }}>
+        {price}
+      </p>
+      <p style={{ fontSize: 12, opacity: gradient ? 0.8 : 0.4, marginTop: 4 }}>{sub}</p>
+    </div>
+  );
+}
+
+export default function Calculator() {
+  const [serviceType, setServiceType] = useState("both");
+  const [pages, setPages] = useState(5);
+  const [needContent, setNeedContent] = useState(false);
+  const [needSEO, setNeedSEO] = useState(false);
+  const [timeline, setTimeline] = useState("regular");
+  const [animKey, setAnimKey] = useState(0);
+
+  const myPrice = calcMyPrice(serviceType, pages, needContent, needSEO, timeline);
+  const agencyPrice = calcAgency(serviceType, pages);
+  const freelancerPrice = calcFreelancer(serviceType, pages);
+
+  useEffect(() => {
+    setAnimKey(k => k + 1);
+  }, [serviceType, pages, needContent, needSEO, timeline]);
+
+  const sliderPct = ((pages - 1) / 29) * 100;
+
+  const services = [
+    { value: "design", label: "Only Design" },
+    { value: "development", label: "Only Development" },
+    { value: "both", label: "Design + Development" },
+  ];
+
+  const timelines = [
+    { value: "rush", label: "Within 7 Days", price: "+$100/page" },
+    { value: "fast", label: "Within 14 Days", price: "+$25/page" },
+    { value: "regular", label: "Regular Speed", price: "Based on discussion" },
+  ];
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#080808",
+      fontFamily: "'Inter', system-ui, sans-serif",
+      color: "white",
+      padding: "0 16px",
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        .calc-slider {
+          -webkit-appearance: none; appearance: none;
+          width: 100%; height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+          background: linear-gradient(to right, ${ACCENT} 0%, ${ACCENT} ${sliderPct}%, #2a2a2a ${sliderPct}%, #2a2a2a 100%);
+        }
+        .calc-slider::-webkit-slider-thumb {
+          -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+          background: white; border: 2.5px solid ${ACCENT}; cursor: pointer;
+          box-shadow: 0 0 0 4px rgba(255,86,86,0.15); transition: box-shadow 0.2s;
+        }
+        .calc-slider::-webkit-slider-thumb:hover { box-shadow: 0 0 0 7px rgba(255,86,86,0.2); }
+        .radio-row:hover .radio-label { color: rgba(255,255,255,0.9); }
+        .addon-row:hover .addon-label { color: rgba(255,255,255,0.9); }
+        .radio-row { cursor: pointer; transition: background 0.15s; }
+        .radio-row:hover { background: rgba(255,255,255,0.025); border-radius: 8px; }
+        .addon-row { cursor: pointer; transition: background 0.15s; }
+        .addon-row:hover { background: rgba(255,255,255,0.025); border-radius: 8px; }
+        @keyframes countUp { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .price-anim { animation: countUp 0.35s cubic-bezier(0.22,1,0.36,1); }
+      `}</style>
+
+      {/* Hero Header */}
+      <div style={{ maxWidth: 1200, margin: "0 auto", paddingTop: 80, paddingBottom: 64, textAlign: "center" }}>
+        <p style={{
+          fontFamily: "'DM Mono', monospace",
+          fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase",
+          color: "rgba(255,255,255,0.4)", marginBottom: 20,
+        }}>
+          Project Estimation Calculator
+        </p>
+        <h1 style={{
+          fontSize: "clamp(32px, 5vw, 56px)", fontWeight: 300,
+          lineHeight: 1.1, letterSpacing: "-0.025em",
+          color: "white", maxWidth: 640, margin: "0 auto",
+        }}>
+          Get a premium website<br />
+          <span style={{ color: ACCENT }}>within your budget</span>
+        </h1>
+        <p style={{ marginTop: 20, color: "rgba(255,255,255,0.4)", fontSize: 15, maxWidth: 480, margin: "20px auto 0" }}>
+          Adjust the options below to see transparent, honest pricing — no hidden fees.
+        </p>
+      </div>
+
+      {/* Calculator Grid */}
+      <div style={{ maxWidth: 1200, margin: "0 auto", paddingBottom: 100 }}>
+        <div style={{
+          display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
+          borderRadius: 20, overflow: "hidden",
+          border: "1px solid rgba(255,255,255,0.07)",
+        }}>
+
+          {/* LEFT COLUMN */}
+          <div style={{ background: DARK_BG, padding: "40px 48px" }}>
+
+            {/* Service Type */}
+            <Section first>
+              <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgba(255,255,255,0.6)", marginBottom: 18, letterSpacing: "0.03em" }}>
+                What kind of service do you need?
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {services.map(s => (
+                  <label key={s.value} className="radio-row" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 12px" }}
+                    onClick={() => setServiceType(s.value)}>
+                    <RadioDot selected={serviceType === s.value} />
+                    <span className="radio-label" style={{
+                      fontSize: 15, fontWeight: serviceType === s.value ? 500 : 400,
+                      color: serviceType === s.value ? "white" : "rgba(255,255,255,0.55)",
+                      transition: "color 0.2s",
+                    }}>
+                      {s.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Section>
+
+            {/* Pages Slider */}
+            <Section>
+              <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgba(255,255,255,0.6)", marginBottom: 20, letterSpacing: "0.03em" }}>
+                Number of pages:{" "}
+                <span style={{ color: ACCENT, fontFamily: "'DM Mono', monospace", fontSize: 16 }}>{pages}</span>
+              </h3>
+              <input
+                type="range" min={1} max={30} step={1} value={pages}
+                className="calc-slider"
+                onChange={e => setPages(Number(e.target.value))}
+                style={{ width: "100%", background: `linear-gradient(to right, ${ACCENT} 0%, ${ACCENT} ${sliderPct}%, #2a2a2a ${sliderPct}%, #2a2a2a 100%)` }}
+              />
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)", fontFamily: "'DM Mono', monospace" }}>1</span>
+                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)", fontFamily: "'DM Mono', monospace" }}>30</span>
+              </div>
+            </Section>
+
+            {/* Add-ons */}
+            <Section>
+              <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgba(255,255,255,0.6)", marginBottom: 18, letterSpacing: "0.03em" }}>
+                Add-ons
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {[
+                  { key: "content", label: "I will need help with content", price: "+$50/page", val: needContent, set: setNeedContent },
+                  { key: "seo", label: "I want to optimize my website for SEO", price: "+$50/page", val: needSEO, set: setNeedSEO },
+                ].map(item => (
+                  <label key={item.key} className="addon-row" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 12px", cursor: "pointer" }}
+                    onClick={() => item.set(v => !v)}>
+                    <CheckBox checked={item.val} />
+                    <span className="addon-label" style={{
+                      flex: 1, fontSize: 14,
+                      color: item.val ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.5)",
+                      transition: "color 0.2s",
+                    }}>
+                      {item.label}
+                    </span>
+                    <span style={{ fontSize: 13, fontFamily: "'DM Mono', monospace", color: ACCENT, flexShrink: 0 }}>
+                      {item.price}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Section>
+
+            {/* Timeline */}
+            <Section>
+              <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgba(255,255,255,0.6)", marginBottom: 18, letterSpacing: "0.03em" }}>
+                How fast do you need this?
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {timelines.map(t => (
+                  <label key={t.value} className="radio-row" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 12px" }}
+                    onClick={() => setTimeline(t.value)}>
+                    <RadioDot selected={timeline === t.value} />
+                    <span className="radio-label" style={{
+                      flex: 1, fontSize: 14,
+                      color: timeline === t.value ? "white" : "rgba(255,255,255,0.5)",
+                      fontWeight: timeline === t.value ? 500 : 400,
+                      transition: "color 0.2s",
+                    }}>
+                      {t.label}
+                    </span>
+                    <span style={{
+                      fontSize: 12, fontFamily: "'DM Mono', monospace",
+                      color: t.value === "regular" ? "rgba(255,255,255,0.3)" : ACCENT, flexShrink: 0,
+                    }}>
+                      {t.price}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Section>
+
+          </div>
+
+          {/* RIGHT COLUMN */}
+          <div style={{
+            background: "#0a0a0a",
+            borderLeft: "1px solid rgba(255,255,255,0.07)",
+            padding: "40px 48px",
+            display: "flex", flexDirection: "column", gap: 20,
+          }}>
+            <div style={{ marginBottom: 8 }}>
+              <h3 style={{ fontSize: 22, fontWeight: 600, marginBottom: 10 }}>Estimated Cost</h3>
+              <p style={{ fontSize: 14, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>
+                See how my pricing compares to the market — transparent, honest, and built for indie creators.
+              </p>
+            </div>
+
+            <div key={`agency-${animKey}`} className="price-anim">
+              <PriceCard
+                label="Typical Agency charges minimum"
+                price={fmt(agencyPrice)}
+                sub="+ Too much extra time & additional cost"
+              />
+            </div>
+            <div key={`freelancer-${animKey}`} className="price-anim" style={{ animationDelay: "0.05s" }}>
+              <PriceCard
+                label="Regular Freelancer charges minimum"
+                price={fmt(freelancerPrice)}
+                sub="+ Too much headache & back-and-forth"
+              />
+            </div>
+            <div key={`mine-${animKey}`} className="price-anim" style={{ animationDelay: "0.1s" }}>
+              <PriceCard
+                label="With Webfluin Studio"
+                price={fmt(myPrice)}
+                sub="Save your money, time & headache"
+                gradient
+              />
+            </div>
+
+            {/* Savings badge */}
+            <div style={{
+              marginTop: 8, padding: "16px 20px", borderRadius: 12,
+              background: "rgba(255,86,86,0.08)", border: "1px solid rgba(255,86,86,0.2)",
+              display: "flex", alignItems: "center", gap: 14,
+            }}>
+              <span style={{ fontSize: 22 }}>💰</span>
+              <div>
+                <p style={{ fontSize: 13, fontWeight: 600, color: ACCENT }}>
+                  You save {fmt(freelancerPrice - myPrice)} vs a freelancer
+                </p>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 3 }}>
+                  And {fmt(agencyPrice - myPrice)} compared to an agency
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div style={{ textAlign: "center", marginTop: 48 }}>
+          <button
+            style={{
+              background: ACCENT, color: "white", border: "none", padding: "16px 40px",
+              borderRadius: 50, fontSize: 15, fontWeight: 600, cursor: "pointer",
+              letterSpacing: "0.02em", transition: "transform 0.15s, box-shadow 0.15s",
+              boxShadow: `0 0 40px rgba(255,86,86,0.3)`,
+            }}
+            onMouseEnter={e => { e.target.style.transform = "scale(1.04)"; e.target.style.boxShadow = "0 0 60px rgba(255,86,86,0.5)"; }}
+            onMouseLeave={e => { e.target.style.transform = "scale(1)"; e.target.style.boxShadow = "0 0 40px rgba(255,86,86,0.3)"; }}
+          >
+            Book a Free Discovery Call →
+          </button>
+          <p style={{ marginTop: 14, fontSize: 13, color: "rgba(255,255,255,0.3)" }}>
+            No commitment. No spam. Just a 20-min chat.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
